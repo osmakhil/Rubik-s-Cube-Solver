@@ -1,0 +1,7 @@
+.venv/
+vision/__pycache__/
+vision/cube_cli
+vision/out/
+*.o
+
+.DS_Store
