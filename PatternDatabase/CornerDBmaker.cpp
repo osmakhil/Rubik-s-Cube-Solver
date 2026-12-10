@@ -1,43 +1,80 @@
 #include "CornerDBmaker.hpp"
-#include <queue>
 #include <iostream>
+#include <vector>
+
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+using namespace std;
 
 CornerDBmaker::CornerDBmaker(string _fileName) : fileName(_fileName) {}
 
-CornerDBmaker::CornerDBmaker(string _fileName, uint8_t init_val) {
-  fileName = _fileName;
-  cornerDB = CornerPatternDatabase(init_val);
-}
+CornerDBmaker::CornerDBmaker(string _fileName, uint8_t init_val)
+    : fileName(_fileName), cornerDB(init_val) {}
 
 bool CornerDBmaker::bfsAndStore() {
-  RubiksCubeBitboard cube;
-  queue<RubiksCubeBitboard> q;
-  q.push(cube);
-  cornerDB.setNumMoves(cube, 0);
-  int curr_depth = 0;
+  if (cornerDB.fromFile(fileName)) {
+    cout << "Loaded corner DB from file: " << fileName << "\n";
+    return true;
+  }
 
-  while (!q.empty()) {
-    int n = q.size();
-    curr_depth++;
-    if (curr_depth == 9)
-      break;
+  RubiksCubeBitboard solvedCube;
+  cornerDB.setNumMoves(solvedCube, 0);
 
-    cout << "Processing depth " << curr_depth << ", queue size: " << n << ", database items: " << cornerDB.getNumItems() << endl;
+  vector<pair<RubiksCubeBitboard, int8_t>> currentLevel, nextLevel;
+  currentLevel.push_back({solvedCube, -1});
 
-    for (int counter = 0; counter < n; counter++) {
-      RubiksCubeBitboard node = q.front();
-      q.pop();
-      for (int i = 0; i < 18; i++) {
-        auto curr_move = RubiksCube::MOVE(i);
-        node.move(curr_move);
-        if ((int)cornerDB.getNumMoves(node) > curr_depth) {
-          cornerDB.setNumMoves(node, curr_depth);
-          q.push(node);
+  uint8_t targetDepth = 11;
+
+  for (uint8_t depth = 0; depth < targetDepth; ++depth) {
+    cout << "Depth " << (int)depth << " | Frontier: " << currentLevel.size()
+         << " | DB filled: " << cornerDB.getNumItems() << " / "
+         << cornerDB.getSize() << "\n";
+    cout.flush();
+
+    // Reserve to avoid repeated heap reallocations
+    nextLevel.clear();
+    nextLevel.reserve(currentLevel.size() * 13);
+
+#pragma omp parallel
+    {
+      vector<pair<RubiksCubeBitboard, int8_t>> localNextLevel;
+
+#pragma omp for nowait
+      for (size_t idx = 0; idx < currentLevel.size(); ++idx) {
+        auto &[cube, lastMove] = currentLevel[idx];
+        for (int i = 0; i < 18; i++) {
+          // Pruning: skip if same face group as last move
+          if (lastMove != -1 && (i / 3 == lastMove / 3))
+            continue;
+
+          RubiksCubeBitboard next = cube;
+          next.move(RubiksCube::MOVE(i));
+
+          if (cornerDB.setNumMoves(next, depth + 1))
+            localNextLevel.push_back({next, i});
         }
-        node.invert(curr_move);
+      }
+
+#pragma omp critical
+      {
+        nextLevel.insert(nextLevel.end(), localNextLevel.begin(),
+                         localNextLevel.end());
       }
     }
+
+    // Free current level memory before swap
+    currentLevel.clear();
+    currentLevel.shrink_to_fit();
+    swap(currentLevel, nextLevel);
+
+    if (cornerDB.isFull())
+      break;
   }
+
+  cout << "BFS complete. DB items: " << cornerDB.getNumItems() << "\n";
   cornerDB.toFile(fileName);
-  return true;
+  cout << "Saved to: " << fileName << "\n";
+  return cornerDB.isFull();
 }

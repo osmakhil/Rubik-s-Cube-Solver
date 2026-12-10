@@ -1,9 +1,9 @@
 #include "Model/RubiksCube_3DArray.hpp"
 #include "Model/RubiksCube_Bitboard.hpp"
-#include "Solver/BFSSolver.hpp"
-#include "Solver/DFSSolver.hpp"
+// #include "Solver/BFSSolver.hpp"
+// #include "Solver/DFSSolver.hpp"
 #include "Solver/IDAStarSolver.hpp"
-#include "Solver/IDDFSSolver.hpp"
+// #include "Solver/IDDFSSolver.hpp"
 #include <iostream>
 
 using namespace std;
@@ -11,41 +11,42 @@ using namespace std;
 int main() {
   RubiksCubeBitboard cube;
 
-  // Shuffle cube with 10 random moves
-  auto moves = cube.randomShuffleCube(10);
-  cout << "Shuffle moves (" << moves.size() << "): ";
-  for (auto mov : moves) {
-    cout << cube.getMove(mov) << " ";
-  }
-  cout << "\n\n";
+  // // 1. IDDFS Solver
+  // // cout << "\n[IDDFS Solving]\n";
+  // // RubiksCubeBitboard cubeIDDFS = cube;
+  // // IDDFSSolver<RubiksCubeBitboard, HashBitboard> iddfsSolver(cubeIDDFS, 7);
+  // // auto iddfsSolution = iddfsSolver.solve();
+  // // cout << "IDDFS Moves found (" << iddfsSolution.size() << "): ";
+  // // for (auto m : iddfsSolution)
+  // //   cout << cubeIDDFS.getMove(m) << " ";
+  // // cout << "\n";
 
-  cube.print();
+  // // // Apply the moves to the copy to verify it solves the cube
+  // // for (auto m : iddfsSolution)
+  // //   cubeIDDFS.move(m);
 
-  // 1. IDDFS Solver
-  // cout << "\n[IDDFS Solving]\n";
-  // RubiksCubeBitboard cubeIDDFS = cube;
-  // IDDFSSolver<RubiksCubeBitboard, HashBitboard> iddfsSolver(cubeIDDFS, 7);
-  // auto iddfsSolution = iddfsSolver.solve();
-  // cout << "IDDFS Moves found (" << iddfsSolution.size() << "): ";
-  // for (auto m : iddfsSolution)
-  //   cout << cubeIDDFS.getMove(m) << " ";
-  // cout << "\n";
+  // // if (cubeIDDFS.isSolved()) {
+  // //   cout << "IDDFS Solved successfully!" << endl;
+  // // } else {
+  // //   cout << "IDDFS Failed to solve." << endl;
+  // // }
 
-  // // Apply the moves to the copy to verify it solves the cube
-  // for (auto m : iddfsSolution)
-  //   cubeIDDFS.move(m);
-
-  // if (cubeIDDFS.isSolved()) {
-  //   cout << "IDDFS Solved successfully!" << endl;
-  // } else {
-  //   cout << "IDDFS Failed to solve." << endl;
-  // }
-
-  // 2. IDA* Solver (using the precomputed pattern database)
+  // 2. IDA* Solver (using the precomputed pattern databases)
   cout << "\n[IDA* Solving]\n";
   RubiksCubeBitboard cubeIDAStar = cube;
+
+  // Perform a few random moves to shuffle the cube so we have something to
+  // solve
+  vector<RubiksCube::MOVE> shuffleMoves = cubeIDAStar.randomShuffleCube(5);
+  cout << "Shuffled cube with moves: ";
+  for (auto m : shuffleMoves)
+    cout << cubeIDAStar.getMove(m) << " ";
+  cout << "\n";
+
   IDAstarSolver<RubiksCubeBitboard, HashBitboard> idastarSolver(
-      cubeIDAStar, "PatternDatabase/cornerDepth8.dat");
+      cubeIDAStar, "PatternDatabase/cornerDepth8.dat",
+      "PatternDatabase/edgeDepth10_1.dat", "PatternDatabase/edgeDepth10_2.dat");
+
   auto idastarSolution = idastarSolver.solve();
   cout << "IDA* Moves found (" << idastarSolution.size() << "): ";
   for (auto m : idastarSolution)

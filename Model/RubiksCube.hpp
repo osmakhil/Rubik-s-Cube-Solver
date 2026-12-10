@@ -158,9 +158,17 @@ public:
 
   string getCornerColorString(uint8_t ind) const;
 
-  uint8_t getCornerIndex(uint8_t ind) const;
+  void getCornerColors(uint8_t ind, COLOR &c_ud, COLOR &c_fb,
+                       COLOR &c_lr) const;
 
+  uint8_t getCornerIndex(uint8_t ind) const;
   uint8_t getCornerOrientation(uint8_t ind) const;
+
+  string getEdgeColorString(uint8_t ind) const;
+
+  uint8_t getEdgeIndex(uint8_t ind) const;
+
+  uint8_t getEdgeOrientation(uint8_t ind) const;
 
   virtual ~RubiksCube() {}
 };

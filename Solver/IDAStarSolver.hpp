@@ -1,16 +1,23 @@
 
 #include "../Model/RubiksCube.hpp"
 #include <unordered_map>
+#include <utility>
 #include <vector>
+#include <string>
 // #include "../Model/PatternDatabase/PatternDatabase.h"
 #include "../PatternDatabase/CornerPatternDatabase.hpp"
-
+#include "../PatternDatabase/EdgePatternDatabase.hpp"
+// // #include <climits>  // moved to cpp  // moved to cpp
 #ifndef RUBIKS_CUBE_SOLVER_IDASTARSOLVER_H
 #define RUBIKS_CUBE_SOLVER_IDASTARSOLVER_H
 
 template <typename T, typename H> class IDAstarSolver {
 private:
   CornerPatternDatabase cornerDB;
+  bool hasCornerDB = false;
+  EdgePatternDatabase edgeDB1;
+  EdgePatternDatabase edgeDB2;
+
   vector<RubiksCube::MOVE> moves;
   unordered_map<T, RubiksCube::MOVE, H> move_done;
   unordered_map<T, bool, H> visited;
@@ -36,14 +43,15 @@ private:
 
   void resetStructure();
 
-  // returns {solved cube, bound}: if the cube was solved
-  // returns {rubiksCube, next_bound}, if the cube was not solved
-  pair<T, int> IDAstar(int bound);
+  // The recursive depth‑first search used by IDA*
+  int heuristic(const T &cube) const;
+  int dfs(T &cube, int depth, int bound, int lastMove);
 
 public:
   T rubiksCube;
 
-  IDAstarSolver(T _rubiksCube, string fileName);
+  IDAstarSolver(T _rubiksCube, std::string cornerDatabasePath,
+                std::string edgeDatabasePath1, std::string edgeDatabasePath2);
 
   vector<RubiksCube::MOVE> solve();
 };
