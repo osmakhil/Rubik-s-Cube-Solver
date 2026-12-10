@@ -37,7 +37,7 @@ int main() {
 
   // Perform a few random moves to shuffle the cube so we have something to
   // solve
-  vector<RubiksCube::MOVE> shuffleMoves = cubeIDAStar.randomShuffleCube(20);
+  vector<RubiksCube::MOVE> shuffleMoves = cubeIDAStar.randomShuffleCube(5);
   cout << "Shuffled cube with moves: ";
   for (auto m : shuffleMoves)
     cout << cubeIDAStar.getMove(m) << " ";

@@ -5,3 +5,9 @@ vision/out/
 *.o
 
 .DS_Store
+
+# Local interview-prep notes (not for the public repo)
+CRAM_NOTES.md
+INTERVIEW_PREP.md
+INTERVIEW_QA.md
+Qna/
